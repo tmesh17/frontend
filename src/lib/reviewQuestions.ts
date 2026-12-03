@@ -200,8 +200,6 @@ export const reviewQuestions: Question[] = [
     category: "Step 4",
     type: "select",
     question: "Age (optional)",
-    subtext:
-      "This information is optional and will appear publicly with your review if shared",
     options: ["18-25", "26-35", "36-50", "50+"],
   },
   {
@@ -209,8 +207,6 @@ export const reviewQuestions: Question[] = [
     category: "Step 4",
     type: "select",
     question: "Race/Ethnicity (optional)",
-    subtext:
-      "This information is optional and will appear publicly with your review if shared",
     options: [
       "White",
       "Black / African American",
@@ -235,16 +231,12 @@ export const reviewQuestions: Question[] = [
     category: "Step 4",
     type: "yes-no",
     question: "Are you a first-generation college student? (optional)",
-    subtext:
-      "This information is optional and will appear publicly with your review if shared",
   },
   {
     id: "disability_identity",
     category: "Step 4",
     type: "text",
     question: "Disability identity (optional)",
-    subtext:
-      "This information is optional and will appear publicly with your review if shared",
     placeholder: "e.g., Deaf, blind, mobility disability, ADHD, etc.",
   },
   {
@@ -252,8 +244,6 @@ export const reviewQuestions: Question[] = [
     category: "Step 4",
     type: "text",
     question: "LGBTQ+ identity (optional)",
-    subtext:
-      "This information is optional and will appear publicly with your review if shared",
     placeholder: "e.g., She/her, bisexual; He/him, gay; etc.",
   },
 ];
