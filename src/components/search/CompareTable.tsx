@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   Chip,
-  IconButton,
   Link as MuiLink,
   Table,
   TableBody,
@@ -167,8 +166,12 @@ const CITY_GROUPS: GroupDef[] = [
 ];
 
 // Every group with its percent, always in the same order (not sorted by size)
-// so the lists line up across colleges. A description list, so screen readers
-// announce "White, 33.2%".
+// so the lists line up across colleges.
+// A real list (<ul>/<li>) so screen readers say "list, 7 items", then read
+// each item in ONE stop, e.g. "White, 33.2%". (The old description list in a
+// CSS grid was not announced as a list by VoiceOver.) role="list" is set
+// explicitly because Safari/VoiceOver drops list semantics when bullets are
+// hidden.
 function DemographicsValue({
   data,
   groups,
@@ -182,35 +185,61 @@ function DemographicsValue({
   const items = groups.map((g) => ({ label: g.label, value: data[g.key] ?? null }));
   return (
     <Box
-      component="dl"
+      component="ul"
+      role="list"
       sx={{
         m: 0,
         mx: "auto",
-        display: "grid",
-        gridTemplateColumns: "auto auto",
-        justifyContent: "center",
-        columnGap: 2,
-        rowGap: 0.5,
-        alignItems: "baseline",
+        p: 0,
+        listStyle: "none",
+        width: "fit-content", // all rows share one width, so numbers line up
+        display: "flex",
+        flexDirection: "column",
+        gap: 0.5,
       }}
     >
-      {items.map((item) => (
-        <React.Fragment key={item.label}>
-          <Typography component="dt" sx={{ fontWeight: 600, textAlign: "left" }}>
-            {item.label}
-          </Typography>
-          <Typography
-            component="dd"
-            sx={
-              item.value === null
-                ? { ...muted, m: 0, textAlign: "right" }
-                : { m: 0, fontWeight: 700, fontSize: "1.1rem", textAlign: "right" }
-            }
+      {items.map((item) => {
+        const valueText =
+          item.value === null ? "Not reported" : `${item.value.toFixed(1)}%`;
+        return (
+          <Box
+            component="li"
+            role="listitem"
+            key={item.label}
+            sx={{ position: "relative" }}
           >
-            {item.value === null ? "Not reported" : `${item.value.toFixed(1)}%`}
-          </Typography>
-        </React.Fragment>
-      ))}
+            {/* Read by screen readers only: label + value together */}
+            <Box component="span" sx={visuallyHidden}>
+              {`${item.label}, ${valueText}`}
+            </Box>
+
+            {/* Visual only: label on the left, value on the right */}
+            <Box
+              aria-hidden="true"
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "baseline",
+                columnGap: 2,
+              }}
+            >
+              <Typography component="span" sx={{ fontWeight: 600, textAlign: "left" }}>
+                {item.label}
+              </Typography>
+              <Typography
+                component="span"
+                sx={
+                  item.value === null
+                    ? { ...muted, textAlign: "right" }
+                    : { fontWeight: 700, fontSize: "1.1rem", textAlign: "right" }
+                }
+              >
+                {valueText}
+              </Typography>
+            </Box>
+          </Box>
+        );
+      })}
     </Box>
   );
 }
@@ -218,6 +247,10 @@ function DemographicsValue({
 /* ---------- Overview (always visible) ---------- */
 
 // Star, colored score, label underneath. No box, no background.
+// Screen readers hear each rating as ONE phrase in one stop, e.g.
+// "4.33 Safety" (the visible number and label are separate lines, which
+// VoiceOver would otherwise read as two stops). No extra region or group:
+// the table already gives the college (column header) and "Overview" (row).
 function OverviewBox({ college }: { college: CompareCollege }) {
   const items = [
     { label: "Accessibility", value: college.ratings.ally_overall, color: "#2e7d32" },
@@ -227,8 +260,6 @@ function OverviewBox({ college }: { college: CompareCollege }) {
 
   return (
     <Box
-      component="section"
-      aria-label={`Overview for ${college.name}`}
       sx={{
         px: 1,
         display: "flex",
@@ -239,36 +270,37 @@ function OverviewBox({ college }: { college: CompareCollege }) {
       }}
     >
       {items.map((item) => (
-        <Box
-          key={item.label}
-          role="group"
-          aria-label={
-            item.value === null
-              ? `${item.label}: no ratings yet`
-              : `${item.label}: ${item.value.toFixed(2)} out of 5`
-          }
-          sx={{ textAlign: "center" }}
-        >
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 0.5,
-              color: item.value === null ? "grayscale.main" : item.color,
-            }}
-          >
-            <StarIcon aria-hidden="true" sx={{ fontSize: "1.75rem" }} />
-            <Typography
-              component="span"
-              sx={{ fontWeight: 700, fontSize: "1.75rem", lineHeight: 1 }}
+        <Box key={item.label} sx={{ textAlign: "center", position: "relative" }}>
+          {/* Read by screen readers only: number + label together */}
+          <Box component="span" sx={visuallyHidden}>
+            {item.value === null
+              ? `No ratings yet, ${item.label}`
+              : `${item.value.toFixed(2)} ${item.label}`}
+          </Box>
+
+          {/* Visual only */}
+          <Box aria-hidden="true">
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 0.5,
+                color: item.value === null ? "grayscale.main" : item.color,
+              }}
             >
-              {item.value === null ? "N/A" : item.value.toFixed(2)}
+              <StarIcon sx={{ fontSize: "1.75rem" }} />
+              <Typography
+                component="span"
+                sx={{ fontWeight: 700, fontSize: "1.75rem", lineHeight: 1 }}
+              >
+                {item.value === null ? "N/A" : item.value.toFixed(2)}
+              </Typography>
+            </Box>
+            <Typography sx={{ ...muted, fontSize: "0.95rem", mt: 0.5 }}>
+              {item.label}
             </Typography>
           </Box>
-          <Typography sx={{ ...muted, fontSize: "0.95rem", mt: 0.5 }}>
-            {item.label}
-          </Typography>
         </Box>
       ))}
     </Box>
@@ -317,11 +349,12 @@ function ratingRow(key: AccessibilityCategory, label: string): RowDef {
 }
 
 // Hides text visually but keeps it for screen readers
+// Note: sizes must be strings. In MUI's sx, width: 1 means 100%, not 1px.
 const visuallyHidden = {
   position: "absolute",
-  width: 1,
-  height: 1,
-  margin: -1,
+  width: "1px",
+  height: "1px",
+  margin: "-1px",
   padding: 0,
   border: 0,
   overflow: "hidden",
@@ -552,43 +585,65 @@ export default function CompareTable({ colleges, onRemove }: CompareTableProps) 
                   key={college.id}
                   scope="col"
                   sx={{
-                    position: "relative",
                     textAlign: "center",
                     verticalAlign: "middle",
-                    px: 5, // leaves room for the remove button
+                    px: 2,
                     py: 2.5,
                   }}
                 >
+                  {/* Screen readers repeat the column header every time you
+                      move to another cell in this column, so the header only
+                      says the college name. The city and school type are
+                      still read once, as the link's description, when the
+                      user tabs to the college name. */}
                   <MuiLink
                     component={NextLink}
                     href={`/colleges/${college.slug}`}
                     underline="hover"
+                    aria-describedby={`college-details-${college.id}`}
                     sx={{ fontWeight: 700, fontSize: "1.1rem" }}
                   >
                     {college.name}
                   </MuiLink>
-                  <Typography sx={muted}>
-                    {[college.city, college.state].filter(Boolean).join(", ")}
-                  </Typography>
-                  {college.university_type && (
-                    <Typography
-                      sx={{ ...muted, fontStyle: "italic", fontSize: "0.95rem", mt: 0.5 }}
-                    >
-                      {college.university_type}
+                  <Box id={`college-details-${college.id}`} aria-hidden="true">
+                    <Typography sx={muted}>
+                      {[college.city, college.state].filter(Boolean).join(", ")}
                     </Typography>
-                  )}
-                  {/* Remove button comes LAST in the code (it still shows in the
-                      top-right corner). Screen readers repeat the column header
-                      when moving between columns, so the college name is heard
-                      first instead of "Remove ... button". */}
-                  <IconButton
+                    {college.university_type && (
+                      <Typography
+                        sx={{ ...muted, fontStyle: "italic", fontSize: "0.95rem", mt: 0.5 }}
+                      >
+                        {college.university_type}
+                      </Typography>
+                    )}
+                  </Box>
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+
+          <TableBody>
+            {/* Remove buttons: their own row, first in the table BODY (not in
+                <thead>). Anything inside <thead> becomes part of the column
+                header, which screen readers repeat in every cell. */}
+            <TableRow>
+              <TableCell component="th" scope="row" sx={{ ...rowLabelSx, py: 0.5 }}>
+                <Box component="span" sx={visuallyHidden}>
+                  Remove from comparison
+                </Box>
+              </TableCell>
+              {colleges.map((college) => (
+                <TableCell key={college.id} sx={{ textAlign: "center", py: 0.5 }}>
+                  <Button
                     size="small"
                     onClick={() => onRemove(college.id)}
                     aria-label={`Remove ${college.name}, ${college.city} from comparison`}
+                    startIcon={<CloseIcon aria-hidden="true" />}
                     sx={{
-                      position: "absolute",
-                      top: 6,
-                      right: 6,
+                      textTransform: "none",
+                      fontWeight: 700,
+                      color: "text.secondary",
+                      "&:hover": { color: "text.primary", textDecoration: "underline" },
                       "&:focus-visible": {
                         outline: "2px solid",
                         outlineColor: "primary.main",
@@ -596,14 +651,11 @@ export default function CompareTable({ colleges, onRemove }: CompareTableProps) 
                       },
                     }}
                   >
-                    <CloseIcon fontSize="small" />
-                  </IconButton>
+                    Remove
+                  </Button>
                 </TableCell>
               ))}
             </TableRow>
-          </TableHead>
-
-          <TableBody>
             {/* Overview: always visible, right under the college names */}
             <TableRow>
               <TableCell component="th" scope="row" sx={rowLabelSx}>

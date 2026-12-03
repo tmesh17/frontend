@@ -23,18 +23,13 @@ const RatingsSection = (props: RatingsSectionProps) => {
           my: 2, // Margin top/bottom to separate from header/footer
         }}
       >
-        {/* A simple list: screen readers say "Overall ratings, list, 3 items",
-            then read each rating once, e.g. "Accessibility: 3.67 out of 5 stars" */}
+        {/* Plain layout box (no list or group), so screen readers just read
+            each rating once, e.g. "3.67 out of 5, Accessibility" */}
         <Box
-          component="ul"
-          aria-label="Overall ratings"
           sx={{
             display: "grid",
             gridTemplateColumns: "repeat(3, 1fr)",
             gap: 1,
-            m: 0,
-            p: 0,
-            listStyle: "none",
           }}
         >
           {/* Accessibility Rating */}

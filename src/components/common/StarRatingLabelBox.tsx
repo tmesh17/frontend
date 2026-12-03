@@ -23,12 +23,11 @@ const getRatingColor = (label: string): string => {
 /**
  * One overall rating, e.g. "★ 3.67 / Accessibility".
  *
- * Accessibility: screen readers hear ONE phrase, "Accessibility: 3.67 out of
- * 5 stars". The visible parts (star, number, label) are hidden from screen
- * readers so nothing is read twice. (With the old <dt>/<dd> version plus
- * column-reverse, some screen readers announced the label twice.)
- *
- * Renders an <li>, so the parent must be a <ul> (see RatingsSection).
+ * Accessibility: screen readers hear ONE short phrase, e.g.
+ * "3.67 out of 5, Accessibility". No list or group around it, so it reads
+ * cleanly anywhere it's used (college page, compare table cells).
+ * The visible parts (star, number, label) are hidden from screen readers so
+ * nothing is read twice.
  */
 export const StarRatingLabelBox = ({
   rating,
@@ -37,10 +36,10 @@ export const StarRatingLabelBox = ({
   const ratingColor = getRatingColor(label);
 
   return (
-    <Box component="li" sx={{ listStyle: "none", m: 0, p: 0 }}>
+    <Box>
       {/* Read by screen readers only */}
       <Box component="span" sx={visuallyHidden}>
-        {`${label}: ${rating} out of 5 stars`}
+        {`${rating} out of 5, ${label}`}
       </Box>
 
       {/* Visual only */}
