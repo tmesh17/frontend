@@ -43,6 +43,32 @@ function formatRating(value: number, max = 5, decimals = 2): string {
   return `${value.toFixed(decimals)} / ${maxText}`;
 }
 
+// Screen reader version: "65.2 out of 100" / "4.0 out of 5"
+// (screen readers read the "/" in "65.2 / 100" as "slash")
+function spokenRating(value: number, max = 5, decimals = 2): string {
+  return `${value.toFixed(decimals)} out of ${max}`;
+}
+
+// Shows "65.2 / 100" on screen, but screen readers hear "65.2 out of 100"
+function RatingText({
+  value,
+  max,
+  decimals,
+}: {
+  value: number;
+  max: number;
+  decimals: number;
+}) {
+  return (
+    <Typography sx={{ ...valueTextSx, position: "relative" }}>
+      <span aria-hidden="true">{formatRating(value, max, decimals)}</span>
+      <Box component="span" sx={visuallyHidden}>
+        {spokenRating(value, max, decimals)}
+      </Box>
+    </Typography>
+  );
+}
+
 function RatingValue({
   value,
   max = 5,
@@ -55,11 +81,7 @@ function RatingValue({
   if (value === null) {
     return <Typography sx={muted}>No ratings yet</Typography>;
   }
-  return (
-    <Typography sx={valueTextSx}>
-      {formatRating(value, max, decimals)}
-    </Typography>
-  );
+  return <RatingText value={value} max={max} decimals={decimals} />;
 }
 
 // Category rating, e.g. "4.0 / 5" with "10 contributors" underneath.
@@ -70,7 +92,7 @@ function CategoryRatingValue({ rating }: { rating: CategoryRating }) {
   }
   return (
     <Box>
-      <Typography sx={valueTextSx}>{formatRating(rating.score, 5, 1)}</Typography>
+      <RatingText value={rating.score} max={5} decimals={1} />
       {rating.count !== null && (
         <Typography sx={{ ...muted, fontSize: "0.9rem" }}>
           {rating.count} {rating.count === 1 ? "contributor" : "contributors"}

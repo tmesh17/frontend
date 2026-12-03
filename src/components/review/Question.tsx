@@ -64,6 +64,16 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
   // tabbing in.
   const isStar =
     question.type === "star-rating" || question.type === "star-rating-optional";
+  // The university search box is named by the question itself (see below),
+  // so its fieldset shouldn't name it a second time.
+  const isSchool = question.type === "school-select";
+  // Text boxes are also named by the question directly (see the "text" case)
+  const isText = question.type === "text";
+  // Checkbox lists: the first checkbox reads the question (see "multi-select")
+  const isCheckboxList = question.type === "multi-select";
+  // For these, the input itself carries the question, so the fieldset around
+  // it doesn't announce the question a second time
+  const inputNamedByQuestion = isSchool || isText || isCheckboxList;
   const descriptionIds =
     [
       question.subtext ? `${question.id}-subtext` : null,
@@ -90,11 +100,25 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
               // No ARIA label here: the surrounding fieldset is the radio
               // group, named by its <legend> (the question). One group, one
               // name, so the question isn't read twice.
-              value={typeof value === "number" ? value : 0}
+              // null (not 0) when nothing is chosen: MUI then starts keyboard
+              // focus on its hidden "no rating" option, so pressing Tab lands
+              // there instead of on star 1 (which looked like it picked a star)
+              value={typeof value === "number" && value > 0 ? value : null}
               onChange={(e, newValue) => onChange?.(question.id, newValue)}
               getLabelText={getStarLabelText}
               // MUI's default for "no rating chosen" is just "Empty"
-              emptyLabelText="No rating selected"
+              // Read when Tab lands on the stars before any star is chosen,
+              // so the question AND its description are always heard first:
+              // "Rate Disability Services from 1 star (low) to 5 stars (high).
+              //  Support and accommodations provided for students with
+              //  disabilities. No rating selected"
+              emptyLabelText={[
+                question.question.replace(/[.?!]?$/, (end) => end || "."),
+                question.subtext,
+                "No rating selected",
+              ]
+                .filter(Boolean)
+                .join(" ")}
               // Thin black outline for empty stars (MUI's default outline is thick)
               emptyIcon={
                 <StarIcon
@@ -190,8 +214,10 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
           <TextField
             name={question.id}
             id={question.id}
-            label="Type your answer here..."
-            aria-labelledby={`${question.id}-label`}
+            // No MUI floating label ("Type your answer here..."): it was the
+            // text box's name for screen readers, so the question and its
+            // description were never read with the box. It also overlapped the
+            // border. The placeholder already tells people where to type.
             required={question.required}
             // Big text box: plain <textarea>, starts 12 lines tall and grows as
             // people type, so they never have to scroll inside it.
@@ -200,8 +226,15 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
             InputProps={
               question.multiline ? { inputComponent: "textarea" } : undefined
             }
-            inputProps={
-              question.multiline
+            inputProps={{
+              // The text box is named by the question and described by the
+              // text under it, so clicking or tabbing into it reads both:
+              // "What would you want another student to know...? Consider
+              //  mentioning what worked well, ..."
+              "aria-labelledby": `${question.id}-label`,
+              "aria-describedby": descriptionIds,
+              "aria-invalid": hasError || undefined,
+              ...(question.multiline
                 ? {
                     rows: 12,
                     onInput: (e: React.FormEvent<HTMLTextAreaElement>) => {
@@ -210,8 +243,8 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
                       el.style.height = `${el.scrollHeight}px`;
                     },
                   }
-                : undefined
-            }
+                : {}),
+            }}
             fullWidth
             placeholder={question.placeholder}
             value={value || ""}
@@ -300,11 +333,10 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
       case "multi-select":
         const selectedTopics = Array.isArray(value) ? value : [];
         return (
-          <Box
-            aria-describedby={`${question.id}-hint`}
-          >
-            <FormGroup>
-              {question.options.map((option, index) => (
+          <FormGroup>
+            {question.options.map((option, index) => {
+              const optionTextId = `${question.id}-option-${index}-text`;
+              return (
                 <FormControlLabel
                   key={index}
                   sx={optionLabelSx}
@@ -318,21 +350,31 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
                           : selectedTopics.filter((item) => item !== option);
                         onChange?.(question.id, nextSelections);
                       }}
+                      // The FIRST checkbox also reads the question and its
+                      // description, so tabbing into this question says:
+                      // "What does your review discuss? Select all topics that
+                      //  apply to your review. Disability services, checkbox"
+                      // The other checkboxes just read their own name.
+                      inputProps={
+                        index === 0
+                          ? {
+                              "aria-labelledby": [
+                                `${question.id}-label`,
+                                question.subtext ? `${question.id}-subtext` : null,
+                                optionTextId,
+                              ]
+                                .filter(Boolean)
+                                .join(" "),
+                            }
+                          : undefined
+                      }
                     />
                   }
-                  label={option}
+                  label={<span id={optionTextId}>{option}</span>}
                 />
-              ))}
-            </FormGroup>
-            {question.subtext && (
-              <FormHelperText
-                id={`${question.id}-hint`}
-                sx={{ color: TEXT_COLOR, fontSize: "0.9rem", mt: 1 }}
-              >
-                {question.subtext}
-              </FormHelperText>
-            )}
-          </Box>
+              );
+            })}
+          </FormGroup>
         );
       case "school-select":
         const selectedCollege =
@@ -343,6 +385,13 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
             onSelect={(college) =>
               onChange?.(question.id, college?.slug ?? null)
             }
+            // Screen readers read the question once, as the search box's name:
+            // "Which university are you reviewing?, required, combo box"
+            labelledBy={`${question.id}-label`}
+            describedBy={descriptionIds}
+            required={question.required}
+            invalid={hasError}
+            margin="0"
           />
         );
       default:
@@ -357,7 +406,7 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
       // Its name comes from the <legend> (the question) and its description
       // from the subtext, e.g. "How safe do you feel on this campus?,
       // radio group, Rate from 1 star (low) to 5 stars (high)"
-      role={isStar ? "radiogroup" : undefined}
+      role={isStar ? "radiogroup" : inputNamedByQuestion ? "presentation" : undefined}
       required={question.required}
       sx={{ py: 4, "&:focus": { outline: "none" } }}
       fullWidth
@@ -366,7 +415,8 @@ function ReviewQuestion({ question, onChange, value, error, errorMessage }: Revi
       tabIndex={-1}
       // Screen readers read the subtext (and the error, if any) as the
       // description of this question
-      aria-describedby={descriptionIds}
+      // (For the university search and text boxes, this goes on the input instead)
+      aria-describedby={inputNamedByQuestion ? undefined : descriptionIds}
     >
       <FormLabel
         component="legend"

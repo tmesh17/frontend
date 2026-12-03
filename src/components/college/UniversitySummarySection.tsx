@@ -4,10 +4,13 @@
  * Displays campus overview information.
  * WCAG AAA compliant: proper text sizing (min 14px body), high contrast, clear visual separation.
  *
- * Accessibility: each stat is a label/value pair, so they're marked up as a
- * description list (<dl> with <dt> label and <dd> value). Screen readers read
- * "Total Enrollment, 47,000", and WAVE no longer flags the big bold numbers
- * as "Possible heading".
+ * Accessibility: every stat (key stats, race/ethnicity legend, percent
+ * meters) is a list item that screen readers read in ONE stop, e.g.
+ * "Total Enrollment: 3,500" or "White: 33.2%". The visible label and number
+ * are separate pieces, which VoiceOver would otherwise read as two stops, so
+ * they're hidden from screen readers and replaced by one hidden phrase.
+ * The bars are visual only (the same numbers are in the lists).
+ * The big numbers are <span>s, so WAVE doesn't flag "Possible heading".
  */
 
 import { ReactNode } from "react";
@@ -34,13 +37,14 @@ const labelSx = {
 } as const;
 
 const valueSx = {
-  m: 0, // browsers indent <dd> by default
+  m: 0,
   fontWeight: 700,
   color: "text.primary",
 } as const;
 
-// Removes default <dl> spacing so the layout looks the same as before
-const dlSx = { m: 0 } as const;
+// Removes default list spacing and bullets. role="list" is also set on each
+// list, because Safari/VoiceOver stops announcing lists without bullets.
+const listSx = { m: 0, p: 0, listStyle: "none" } as const;
 
 const formatPercent = (value: number) => `${value.toFixed(1)}%`;
 
@@ -112,12 +116,11 @@ function EthnicityBreakdown({ demographics }: { demographics: Demographics }) {
         Race &amp; Ethnicity
       </Typography>
 
-      {/* Stacked bar: segments separated by 2px gaps, unreported share is the empty track */}
+      {/* Stacked bar: segments separated by 2px gaps, unreported share is the empty track.
+          Visual only: the legend below gives screen readers the same numbers
+          (before, the bar's label read the whole list, then the legend read it again). */}
       <Box
-        role="img"
-        aria-label={legend
-          .map((g) => `${g.label} ${g.value.toFixed(1)}%`)
-          .join(", ")}
+        aria-hidden="true"
         sx={{
           display: "flex",
           gap: "2px",
@@ -148,10 +151,11 @@ function EthnicityBreakdown({ demographics }: { demographics: Demographics }) {
 
       {/* Legend: highest to lowest, filling top to bottom, then left to right */}
       <Box
-        component="dl"
+        component="ul"
+        role="list"
         aria-label="Race and ethnicity breakdown"
         sx={{
-          m: 0,
+          ...listSx,
           mt: 2,
           display: "grid",
           gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
@@ -164,8 +168,14 @@ function EthnicityBreakdown({ demographics }: { demographics: Demographics }) {
         }}
       >
         {legend.map((g) => (
+          <Box component="li" role="listitem" key={g.key} sx={{ position: "relative" }}>
+          {/* Read by screen readers only: "White: 33.2%" */}
+          <Box component="span" sx={visuallyHidden}>
+            {`${g.label}: ${formatPercent(g.value)}`}
+          </Box>
+          {/* Visual only */}
           <Box
-            key={g.key}
+            aria-hidden="true"
             sx={{ display: "flex", alignItems: "center", gap: 1.25 }}
           >
             <Box
@@ -178,16 +188,15 @@ function EthnicityBreakdown({ demographics }: { demographics: Demographics }) {
                 boxShadow:
                   g.color === TRACK_COLOR ? "inset 0 0 0 1px #C2C2C2" : "none",
               }}
-              aria-hidden="true"
             />
             <Typography
-              component="dt"
+              component="span"
               sx={{ flex: 1, fontSize: "0.9375rem", color: "text.secondary" }}
             >
               {g.label}
             </Typography>
             <Typography
-              component="dd"
+              component="span"
               sx={{
                 m: 0,
                 fontSize: "0.9375rem",
@@ -198,6 +207,7 @@ function EthnicityBreakdown({ demographics }: { demographics: Demographics }) {
             >
               {formatPercent(g.value)}
             </Typography>
+          </Box>
           </Box>
         ))}
       </Box>
@@ -216,7 +226,13 @@ function PercentMeter({
 }) {
   const clamped = Math.min(100, Math.max(0, value));
   return (
-    <Box>
+    <Box sx={{ position: "relative" }}>
+      {/* Read by screen readers only: "First-generation: 32.7%" */}
+      <Box component="span" sx={visuallyHidden}>
+        {`${label}: ${formatPercent(value)}`}
+      </Box>
+      {/* Visual only: label, number and bar */}
+      <Box aria-hidden="true">
       <Box
         sx={{
           display: "flex",
@@ -226,13 +242,13 @@ function PercentMeter({
         }}
       >
         <Typography
-          component="dt"
+          component="span"
           sx={{ fontSize: "0.9375rem", color: "text.secondary" }}
         >
           {label}
         </Typography>
         <Typography
-          component="dd"
+          component="span"
           sx={{
             m: 0,
             fontSize: "1.125rem",
@@ -244,9 +260,7 @@ function PercentMeter({
           {formatPercent(value)}
         </Typography>
       </Box>
-      {/* Visual only: the dt/dd above already give screen readers the value */}
       <Box
-        aria-hidden="true"
         sx={{
           height: 6,
           borderRadius: 1,
@@ -262,6 +276,7 @@ function PercentMeter({
             borderRadius: 1,
           }}
         />
+      </Box>
       </Box>
     </Box>
   );
@@ -350,23 +365,42 @@ export default function UniversitySummarySection({
 
       {/* Key Stats Grid - Clean, readable layout */}
       {visibleKeyStats.length > 0 && (
-        <Grid container component="dl" spacing={3} sx={{ ...dlSx, mb: 3 }}>
+        <Grid
+          container
+          component="ul"
+          role="list"
+          spacing={3}
+          sx={{ ...listSx, mb: 3 }}
+        >
           {visibleKeyStats.map((stat) => (
-            <Grid key={stat.label} size={{ xs: 12, sm: 6, md: 3 }}>
-              <Box
-                sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}
-              >
-                {stat.icon}
-                <Typography component="dt" sx={labelSx}>
-                  {stat.label}
+            <Grid
+              key={stat.label}
+              component="li"
+              role="listitem"
+              size={{ xs: 12, sm: 6, md: 3 }}
+              sx={{ position: "relative" }}
+            >
+              {/* Read by screen readers only: "Total Enrollment: 3,500" */}
+              <Box component="span" sx={visuallyHidden}>
+                {`${stat.label}: ${stat.value}`}
+              </Box>
+              {/* Visual only */}
+              <Box aria-hidden="true">
+                <Box
+                  sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.5 }}
+                >
+                  {stat.icon}
+                  <Typography component="span" sx={labelSx}>
+                    {stat.label}
+                  </Typography>
+                </Box>
+                <Typography
+                  component="span"
+                  sx={{ ...valueSx, display: "block", fontSize: stat.fontSize }}
+                >
+                  {stat.value}
                 </Typography>
               </Box>
-              <Typography
-                component="dd"
-                sx={{ ...valueSx, fontSize: stat.fontSize }}
-              >
-                {stat.value}
-              </Typography>
             </Grid>
           ))}
         </Grid>
@@ -392,12 +426,18 @@ export default function UniversitySummarySection({
           {meters.length > 0 && (
             <Grid
               container
-              component="dl"
+              component="ul"
+              role="list"
               spacing={{ xs: 3, md: 4 }}
-              sx={{ ...dlSx, mt: hasEthnicity ? 4 : 0 }}
+              sx={{ ...listSx, mt: hasEthnicity ? 4 : 0 }}
             >
               {meters.map((m) => (
-                <Grid key={m.label} size={{ xs: 12, md: 4 }}>
+                <Grid
+                  key={m.label}
+                  component="li"
+                  role="listitem"
+                  size={{ xs: 12, md: 4 }}
+                >
                   <PercentMeter
                     label={m.label}
                     value={m.value}

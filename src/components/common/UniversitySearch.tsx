@@ -25,12 +25,27 @@ interface UniversitySearchProps {
   // college. This should be a College object or null (if no college is selected) rather than just a
   // string slug, so that the search bar can display the college name properly instead of just showing the slug.
   value?: College | null;
+  // Accessibility (used by the review form): when the search box is under a
+  // visible question, pass that question's id so the input is named by it,
+  // instead of the separate "Search for a college..." label. This stops the
+  // question from being read several times.
+  labelledBy?: string;
+  describedBy?: string; // e.g. the error message id
+  required?: boolean;
+  invalid?: boolean;
+  // Space around the search box (default keeps the old 2rem gap)
+  margin?: string | number;
 }
 
 export const UniversitySearch = ({
   onSelect,
   width = "100%",
   value: controlledValue = null,
+  labelledBy,
+  describedBy,
+  required,
+  invalid,
+  margin = "2rem auto",
 }: UniversitySearchProps) => {
   const [options, setOptions] = useState<College[]>(
     FEATURE_FLAGS.allowSearchAllSchools ? [] : V0_COLLEGES,
@@ -69,7 +84,7 @@ export const UniversitySearch = ({
   }, [inputValue, performDatabaseCollegeSearch]);
 
   return (
-    <Box sx={{ width: width, margin: "2rem auto" }}>
+    <Box sx={{ width: width, margin }}>
       <Autocomplete
         // Determine source based on flag
         options={FEATURE_FLAGS.allowSearchAllSchools ? options : V0_COLLEGES}
@@ -126,10 +141,17 @@ export const UniversitySearch = ({
           <TextField
             {...params}
             placeholder="Search by school name or location"
-            aria-label="Search for a college by name or location"
+            error={invalid}
             inputProps={{
               ...params.inputProps,
-              "aria-label": "Search for a college by name or location",
+              // ONE name for the input: the question above it (review form),
+              // or this label when the search box is used on its own
+              ...(labelledBy
+                ? { "aria-labelledby": labelledBy }
+                : { "aria-label": "Search for a college by name or location" }),
+              "aria-describedby": describedBy,
+              "aria-required": required || undefined,
+              "aria-invalid": invalid || undefined,
             }}
             InputProps={{
               ...params.InputProps,

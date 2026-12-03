@@ -24,7 +24,7 @@ const getRatingColor = (label: string): string => {
  * One overall rating, e.g. "★ 3.67 / Accessibility".
  *
  * Accessibility: screen readers hear ONE short phrase, e.g.
- * "3.67 out of 5 stars, Accessibility". No list or group around it, so it reads
+ * "4.33 out of 5 stars for Accessibility". No list or group around it, so it reads
  * cleanly anywhere it's used (college page, compare table cells).
  * The visible parts (star, number, label) are hidden from screen readers so
  * nothing is read twice.
@@ -39,7 +39,7 @@ export const StarRatingLabelBox = ({
     <Box>
       {/* Read by screen readers only */}
       <Box component="span" sx={visuallyHidden}>
-        {`${rating} out of 5 stars, ${label}`}
+        {`${rating} out of 5 stars for ${label}`}
       </Box>
 
       {/* Visual only */}
