@@ -160,12 +160,20 @@ export default function AccessibleProgressBar({
           <LinearProgress
             variant="determinate"
             value={(value / maxValue) * 100}
-            aria-label={screenReaderLabel}
-            aria-valuenow={value}
-            aria-valuemin={0}
-            aria-valuemax={maxValue}
-            // Only reference the description when it is actually on the page
-            aria-describedby={descriptionText ? descriptionId : undefined}
+            // When the "70 out of 100" text is shown next to the bar, the bar is
+            // only visual: hide it from screen readers so the score is read
+            // once (the bar also announced "70" and its own label).
+            // If the number is hidden (hidePercentage), the bar keeps its
+            // label so screen readers still get the score.
+            {...(hidePercentage
+              ? {
+                  "aria-label": screenReaderLabel,
+                  "aria-valuenow": value,
+                  "aria-valuemin": 0,
+                  "aria-valuemax": maxValue,
+                  "aria-describedby": descriptionText ? descriptionId : undefined,
+                }
+              : { "aria-hidden": true })}
             sx={{
               height: 10,
               borderRadius: 1,

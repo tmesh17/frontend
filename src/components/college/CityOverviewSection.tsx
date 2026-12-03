@@ -150,37 +150,54 @@ export default function CityOverviewSection({
                 letterSpacing: 0.5,
               }}
             >
-              Scoring Scale (0-100)
+              <span aria-hidden="true">Scoring Scale (0-100)</span>
+              <Box component="span" sx={visuallyHidden}>
+                Scoring scale, 0 to 100
+              </Box>
             </Typography>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            {/* A real list, so screen readers say "list, 4 items" */}
+            <Box
+              component="ul"
+              role="list"
+              sx={{ display: 'flex', flexDirection: 'column', gap: 1, m: 0, p: 0, listStyle: 'none' }}
+            >
               {[
                 {
                   range: '75-100',
+                  spoken: '75 to 100',
                   label: 'Excellent',
                   color: '#1DB679',
                   desc: 'Exceeds expectations',
                 },
                 {
                   range: '50-74',
+                  spoken: '50 to 74',
                   label: 'Good',
                   color: '#457B9D',
                   desc: 'Meets most expectations',
                 },
                 {
                   range: '25-49',
+                  spoken: '25 to 49',
                   label: 'Fair',
                   color: '#F4A261',
                   desc: 'Below expectations',
                 },
                 {
                   range: '0-24',
+                  spoken: '0 to 24',
                   label: 'Needs Improvement',
                   color: '#E63946',
                   desc: 'Significant issues',
                 },
               ].map((item) => (
-                <Box key={item.range} sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+                <Box
+                  component="li"
+                  role="listitem"
+                  key={item.range}
+                  sx={{ display: 'flex', gap: 1.5, alignItems: 'center', position: 'relative' }}
+                >
                   <Box
                     sx={{
                       width: '12px',
@@ -198,7 +215,14 @@ export default function CityOverviewSection({
                       fontSize: '0.8125rem',
                     }}
                   >
-                    <strong>{item.range}:</strong> {item.label} — {item.desc}
+                    {/* Screen readers read "75-100" as "75100", so they get
+                        "75 to 100" instead; the visible text is unchanged */}
+                    <Box component="span" sx={visuallyHidden}>
+                      {`${item.spoken} means ${item.label}: ${item.desc.toLowerCase()}`}
+                    </Box>
+                    <span aria-hidden="true">
+                      <strong>{item.range}:</strong> {item.label} — {item.desc}
+                    </span>
                   </Typography>
                 </Box>
               ))}
@@ -228,12 +252,15 @@ export default function CityOverviewSection({
                     mb: 1,
                   }}
                 >
+                  {/* Screen readers hear "Overall transit accessibility score:
+                      65.2 out of 100" (instead of "65.2 slash 100") */}
                   <Box component="span" sx={visuallyHidden}>
-                    Overall transit accessibility score:
+                    {`Overall transit accessibility score: ${data.transit_accessibility.overall_score.toFixed(1)} out of 100`}
                   </Box>
                   <Typography
                     variant="h3"
                     component="span"
+                    aria-hidden="true"
                     sx={{
                       display: "block",
                       lineHeight: 1.2,
@@ -253,6 +280,7 @@ export default function CityOverviewSection({
                   <Typography
                     variant="body1"
                     component="span"
+                    aria-hidden="true"
                     sx={{
                       display: "block",
                       fontWeight: 600,
@@ -288,6 +316,9 @@ export default function CityOverviewSection({
                     sx={{ fontSize: "0.8rem" }}
                   >
                     Data from {data.transit_accessibility.source}
+                    <Box component="span" sx={visuallyHidden}>
+                      {" "}(opens in a new tab)
+                    </Box>
                   </Link>
                 )}
               </Paper>

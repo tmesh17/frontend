@@ -1,6 +1,7 @@
 import React from "react";
 import { Card, Typography, Box, Stack, Rating, Chip } from "@mui/material";
 import { ReviewEntry } from "@/types/review_entry";
+import { visuallyHidden } from "@mui/utils";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 
 interface ReviewCardProps {
@@ -20,6 +21,33 @@ const formatAttendanceYears = (
   if (startYear && endYear) return `${startYear}-${endYear}`;
   return "";
 };
+
+/**
+ * Screen reader version of the years: "2022 to 2026" / "2022 to present"
+ * (screen readers read "2022-2026" as "2022 minus 2026" or run it together)
+ */
+const spokenAttendanceYears = (text: string): string => text.replace("-", " to ");
+
+/**
+ * Turns "2025-01-15" into "January 15, 2025" for screen readers.
+ * Builds the date from its parts so it isn't shifted a day by time zones.
+ */
+const spokenDate = (date?: string): string => {
+  if (!date) return "";
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!match) return date;
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d)).toLocaleDateString(
+    "en-US",
+    { year: "numeric", month: "long", day: "numeric" },
+  );
+};
+
+/**
+ * "4 out of 5 stars" / "1 out of 5 stars"
+ */
+const spokenStars = (value: number): string =>
+  `${Number.isInteger(value) ? value : value.toFixed(1)} out of 5 stars`;
 
 /**
  * Format relationship to university for display
@@ -135,6 +163,7 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
         {/* Reviewer Status Badge */}
         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mb: 2 }}>
           <CheckCircleIcon
+            aria-hidden="true"
             sx={{
               fontSize: "1.2rem",
               color: "#4CAF50",
@@ -202,7 +231,10 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                     fontWeight: 600,
                   }}
                 >
-                  {attendanceYears}
+                  <span aria-hidden="true">{attendanceYears}</span>
+                  <Box component="span" sx={visuallyHidden}>
+                    {spokenAttendanceYears(attendanceYears)}
+                  </Box>
                 </Typography>
               </Box>
             )}
@@ -292,11 +324,17 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
         <Box sx={{ mt: "auto", pt: 2, borderTop: "1px solid #E0E0E0" }}>
           <Typography
             variant="caption"
+            component="time"
+            dateTime={review.review_date}
             sx={{
               color: "text.secondary",
             }}
           >
-            {review.review_date}
+            {/* Looks the same; screen readers hear "Reviewed on January 15, 2025" */}
+            <span aria-hidden="true">{review.review_date}</span>
+            <Box component="span" sx={visuallyHidden}>
+              {`Reviewed on ${spokenDate(review.review_date)}`}
+            </Box>
           </Typography>
         </Box>
       </Box>
@@ -341,6 +379,15 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                 return (
                   <Box
                     key={key}
+                    sx={{ position: "relative" }}
+                  >
+                    {/* Screen readers hear ONE phrase: "Accessibility, 4 out of 5 stars"
+                        (instead of "Accessibility, 4 Stars, image, 4 slash 5") */}
+                    <Box component="span" sx={visuallyHidden}>
+                      {`${labels[key]}, ${spokenStars(value)}`}
+                    </Box>
+                  <Box
+                    aria-hidden="true"
                     sx={{
                       display: "flex",
                       alignItems: "center",
@@ -385,6 +432,7 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                         {value}/5
                       </Typography>
                     </Box>
+                  </Box>
                   </Box>
                 );
               })}
@@ -495,6 +543,7 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                     <Box
                       key={category}
                       sx={{
+                        position: "relative",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
@@ -507,8 +556,14 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                         },
                       }}
                     >
+                      {/* Screen readers hear ONE phrase:
+                          "Disability Services, 4.0 out of 5 stars" */}
+                      <Box component="span" sx={visuallyHidden}>
+                        {`${formatCategoryLabel(category)}, ${rating.toFixed(1)} out of 5 stars`}
+                      </Box>
                       <Typography
                         variant="body2"
+                        aria-hidden="true"
                         sx={{
                           color: "text.primary",
                           fontWeight: 500,
@@ -518,6 +573,7 @@ const ReviewCard = ({ review }: ReviewCardProps) => {
                         {formatCategoryLabel(category)}
                       </Typography>
                       <Box
+                        aria-hidden="true"
                         sx={{ display: "flex", alignItems: "center", gap: 1 }}
                       >
                         <Rating
