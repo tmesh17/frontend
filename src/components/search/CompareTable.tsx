@@ -248,7 +248,7 @@ function DemographicsValue({
 
 // Star, colored score, label underneath. No box, no background.
 // Screen readers hear each rating as ONE phrase in one stop, e.g.
-// "4.33 Safety" (the visible number and label are separate lines, which
+// "4.33 out of 5 stars, Safety" (the visible number and label are separate lines, which
 // VoiceOver would otherwise read as two stops). No extra region or group:
 // the table already gives the college (column header) and "Overview" (row).
 function OverviewBox({ college }: { college: CompareCollege }) {
@@ -275,7 +275,7 @@ function OverviewBox({ college }: { college: CompareCollege }) {
           <Box component="span" sx={visuallyHidden}>
             {item.value === null
               ? `No ratings yet, ${item.label}`
-              : `${item.value.toFixed(2)} ${item.label}`}
+              : `${item.value.toFixed(2)} out of 5 stars, ${item.label}`}
           </Box>
 
           {/* Visual only */}
