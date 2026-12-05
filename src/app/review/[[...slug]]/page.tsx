@@ -533,12 +533,22 @@ function ReviewPage({ params }: ReviewPageProps) {
         )}
       </Stack>
 
-      {/* Visible error message (announced by screen readers) */}
-      {error && (
-        <Alert severity="error" sx={{ mx: 2, mb: 2 }} aria-live="assertive">
-          <Typography variant="body2">{error}</Typography>
-        </Alert>
-      )}
+      {/* Submission error. The role="alert" box stays on the page all the
+          time, so screen readers reliably announce the error when it appears
+          (a live region added together with its text is often not read).
+          role="none" on the inner Alert stops MUI adding a second alert, so
+          the error isn't read twice. */}
+      <Box
+        role="alert"
+        aria-atomic="true"
+        sx={{ width: "100%", display: "flex", justifyContent: "center" }}
+      >
+        {error && (
+          <Alert severity="error" role="none" sx={{ mx: 2, mb: 2 }}>
+            <Typography variant="body2">{error}</Typography>
+          </Alert>
+        )}
+      </Box>
     </Stack>
   );
 }
